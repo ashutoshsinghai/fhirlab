@@ -14,7 +14,7 @@ export default function Page() {
     <>
       <LessonHeader slug="first-patient" />
 
-      <div className="prose-lesson max-w-[70ch]">
+      <div className="prose-lesson">
         <h2>The smallest real thing you can do in FHIR</h2>
         <p>
           A <code>Patient</code> resource is just JSON. It has a name, usually a

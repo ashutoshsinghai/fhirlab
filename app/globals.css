@@ -62,6 +62,14 @@ code, pre {
   font-size: 0.9em;
 }
 
+.prose-lesson > p,
+.prose-lesson > h2,
+.prose-lesson > h3,
+.prose-lesson > ul,
+.prose-lesson > blockquote,
+.prose-lesson > pre {
+  max-width: 72ch;
+}
 .prose-lesson h2 {
   font-size: 1.5rem;
   font-weight: 600;

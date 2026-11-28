@@ -13,7 +13,7 @@ export default function Page() {
     <>
       <LessonHeader slug="why-fhir" />
 
-      <div className="prose-lesson max-w-[70ch]">
+      <div className="prose-lesson">
         <h2>The pain, in one line</h2>
         <p>
           Before FHIR, when a hospital in Bangalore wanted to send a lab result to a
