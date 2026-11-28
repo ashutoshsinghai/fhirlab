@@ -5,6 +5,7 @@ import { adjacentLessons } from "@/lib/course";
 import { useProgress } from "@/lib/progress";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import posthog from "posthog-js";
 
 export default function LessonFooter({ slug }: { slug: string }) {
   const { prev, next } = adjacentLessons(slug);
@@ -17,7 +18,12 @@ export default function LessonFooter({ slug }: { slug: string }) {
   return (
     <div className="mt-16 pt-8 border-t border-[var(--border)]">
       <button
-        onClick={() => markComplete(slug)}
+        onClick={() => {
+          if (!done) {
+            posthog.capture("lesson_completed", { lesson_slug: slug });
+          }
+          markComplete(slug);
+        }}
         className={`w-full flex items-center justify-center gap-2 py-3 rounded-lg border text-sm font-medium transition ${
           done
             ? "bg-[var(--accent)]/10 border-[var(--accent)]/40 text-[var(--accent)]"

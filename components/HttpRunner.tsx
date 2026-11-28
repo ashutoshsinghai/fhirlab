@@ -11,6 +11,8 @@ import InfoHint from "./InfoHint";
 import { ensureUserId } from "@/lib/identity";
 import { stampUser, FHIR_BASE } from "@/lib/fhir";
 import { useSessionResources } from "@/lib/sessionResources";
+import { fhirRequestLogger } from "@/lib/posthogLogs";
+import posthog from "posthog-js";
 
 export type HttpRunnerProps = {
   title?: string;
@@ -122,14 +124,29 @@ export default function HttpRunner({
       }
       const headers: Record<string, string> = {};
       res.headers.forEach((v, k) => (headers[k] = v));
+      const durationMs = Math.round(performance.now() - start);
       setResponse({
         status: res.status,
         ok: res.ok,
-        durationMs: Math.round(performance.now() - start),
+        durationMs,
         headers,
         data,
         url: fullUrl,
         method,
+      });
+      posthog.capture("fhir_request_completed", {
+        request_surface: "guided_lesson",
+        method,
+        outcome: res.ok ? "success" : "http_error",
+        status_code: res.status,
+        duration_ms: durationMs,
+      });
+      fhirRequestLogger.completed({
+        request_surface: "guided_lesson",
+        method,
+        outcome: res.ok ? "success" : "http_error",
+        status_code: res.status,
+        duration_ms: durationMs,
       });
       // After a successful POST, remember the created resource id so a later
       // GET runner in the same session can auto-fill it.
@@ -138,6 +155,11 @@ export default function HttpRunner({
         if (d.resourceType && d.id) setLast(d.resourceType, d.id);
       }
     } catch (e) {
+      fhirRequestLogger.failed({
+        request_surface: "guided_lesson",
+        method,
+        error_type: e instanceof Error ? e.name : "unknown_error",
+      });
       setError((e as Error).message);
     } finally {
       setRunning(false);

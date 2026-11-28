@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import MiniSearch, { type SearchResult } from "minisearch";
 import { Search, BookOpen, Hash, Terminal, Home, CornerDownLeft, X } from "lucide-react";
 import { SEARCH_INDEX, type SearchItem } from "@/lib/searchContent";
+import posthog from "posthog-js";
 
 type Props = { open: boolean; onClose: () => void };
 
@@ -93,6 +94,10 @@ export default function SearchPalette({ open, onClose }: Props) {
 
   const jump = useCallback(
     (r: SearchItem) => {
+      posthog.capture("search_result_opened", {
+        result_id: r.id,
+        result_kind: r.kind,
+      });
       onClose();
       router.push(r.path);
     },
