@@ -40,6 +40,8 @@ import {
   type Method,
   type RequestTab,
 } from "@/lib/consoleTabs";
+import { fhirRequestLogger } from "@/lib/posthogLogs";
+import posthog from "posthog-js";
 
 function isAbsolute(p: string) {
   return /^https?:\/\//.test(p);
@@ -193,6 +195,9 @@ export default function ConsoleView() {
       createdAt: Date.now(),
     });
     renameTab(activeTab.id, name);
+    posthog.capture("console_request_saved", {
+      method: activeTab.method,
+    });
     setLeftTab("saved");
     refreshSaved();
   }
@@ -273,6 +278,20 @@ export default function ConsoleView() {
         ...prev,
         [activeTab.id]: { response: r, error: null, running: false },
       }));
+      posthog.capture("fhir_request_completed", {
+        request_surface: "freeform_console",
+        method: activeTab.method,
+        outcome: res.ok ? "success" : "http_error",
+        status_code: res.status,
+        duration_ms: r.durationMs,
+      });
+      fhirRequestLogger.completed({
+        request_surface: "freeform_console",
+        method: activeTab.method,
+        outcome: res.ok ? "success" : "http_error",
+        status_code: res.status,
+        duration_ms: r.durationMs,
+      });
       if (res.ok && activeTab.method === "POST" && data && typeof data === "object") {
         const d = data as { resourceType?: string; id?: string };
         if (d.resourceType && d.id) setLast(d.resourceType, d.id);
@@ -291,6 +310,11 @@ export default function ConsoleView() {
       await trimHistory(uid, 25);
       refreshHistory();
     } catch (e) {
+      fhirRequestLogger.failed({
+        request_surface: "freeform_console",
+        method: activeTab.method,
+        error_type: e instanceof Error ? e.name : "unknown_error",
+      });
       setRuntime((prev) => ({
         ...prev,
         [activeTab.id]: { response: null, error: (e as Error).message, running: false },
