@@ -5,19 +5,31 @@ import { adjacentLessons } from "@/lib/course";
 import { useProgress } from "@/lib/progress";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import posthog from "posthog-js";
 
 export default function LessonFooter({ slug }: { slug: string }) {
   const { prev, next } = adjacentLessons(slug);
   const markComplete = useProgress((s) => s.markComplete);
   const isComplete = useProgress((s) => s.isComplete);
+  const completedLessonCount = useProgress((s) => Object.keys(s.completed).length);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const done = hydrated && isComplete(slug);
 
+  function handleMarkComplete() {
+    if (!done && process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST) {
+      posthog.capture("lesson_completed", {
+        lesson_slug: slug,
+        total_completed_lessons: completedLessonCount + 1,
+      });
+    }
+    markComplete(slug);
+  }
+
   return (
     <div className="mt-16 pt-8 border-t border-[var(--border)]">
       <button
-        onClick={() => markComplete(slug)}
+        onClick={handleMarkComplete}
         className={`w-full flex items-center justify-center gap-2 py-3 rounded-lg border text-sm font-medium transition ${
           done
             ? "bg-[var(--accent)]/10 border-[var(--accent)]/40 text-[var(--accent)]"

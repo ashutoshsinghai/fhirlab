@@ -10,6 +10,7 @@ import JsonTree from "./JsonTree";
 import JsonPathBar from "./JsonPathBar";
 import { ensureUserId } from "@/lib/identity";
 import { stampUser, FHIR_BASE } from "@/lib/fhir";
+import posthog from "posthog-js";
 
 export type HttpRunnerProps = {
   title?: string;
@@ -56,6 +57,11 @@ export default function HttpRunner({
   const fullUrl = resolvedPath.startsWith("http")
     ? resolvedPath
     : `${FHIR_BASE}${resolvedPath.startsWith("/") ? "" : "/"}${resolvedPath}`;
+  const resourcePath = new URL(fullUrl).pathname.replace(
+    new URL(FHIR_BASE).pathname,
+    "",
+  );
+  const resourceType = resourcePath.split("/").filter(Boolean)[0] ?? "unknown";
 
   async function run() {
     if (!uid && autoStampUser) return;
@@ -94,16 +100,42 @@ export default function HttpRunner({
       }
       const headers: Record<string, string> = {};
       res.headers.forEach((v, k) => (headers[k] = v));
+      const durationMs = Math.round(performance.now() - start);
       setResponse({
         status: res.status,
         ok: res.ok,
-        durationMs: Math.round(performance.now() - start),
+        durationMs,
         headers,
         data,
         url: fullUrl,
       });
+      if (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST) {
+        const requestAttributes = {
+          request_method: method,
+          resource_type: resourceType,
+          response_status: res.status,
+          response_succeeded: res.ok,
+          duration_ms: durationMs,
+        };
+
+        posthog.capture("fhir_request_completed", requestAttributes);
+
+        const fhirSandboxLogger = posthog.logger;
+        if (res.ok) {
+          fhirSandboxLogger.info("fhir_sandbox_request_completed", requestAttributes);
+        } else {
+          fhirSandboxLogger.warn("fhir_sandbox_request_completed", requestAttributes);
+        }
+      }
       setTab("tree");
     } catch (e) {
+      if (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST) {
+        const fhirSandboxLogger = posthog.logger;
+        fhirSandboxLogger.warn("fhir_sandbox_request_failed", {
+          request_method: method,
+          resource_type: resourceType,
+        });
+      }
       setError((e as Error).message);
     } finally {
       setRunning(false);
