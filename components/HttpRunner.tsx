@@ -5,21 +5,30 @@ import CodeMirror from "@uiw/react-codemirror";
 import { json as cmJson } from "@codemirror/lang-json";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView } from "@codemirror/view";
-import { Play, Copy, Check, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
-import JsonTree from "./JsonTree";
-import JsonPathBar from "./JsonPathBar";
+import { Play, Copy, Check, Loader2, AlertCircle } from "lucide-react";
+import ResponsePanel, { type HttpResponse } from "./ResponsePanel";
+import InfoHint from "./InfoHint";
 import { ensureUserId } from "@/lib/identity";
 import { stampUser, FHIR_BASE } from "@/lib/fhir";
+import { useSessionResources } from "@/lib/sessionResources";
 
 export type HttpRunnerProps = {
   title?: string;
   description?: string;
   method: "GET" | "POST" | "PUT" | "DELETE";
-  path: string; // appended to FHIR_BASE, or absolute URL
-  initialBody?: unknown; // for POST/PUT
-  autoStampUser?: boolean; // stamp meta.tag with uid
-  pathUsesUid?: boolean; // if true, replace {UID} in path
+  path: string; // appended to FHIR_BASE, or absolute URL. May contain {UID} and {ID}.
+  initialBody?: unknown;
+  autoStampUser?: boolean;
+  pathUsesUid?: boolean;
+  // If set, this runner will:
+  //   - on successful POST, store response.id under this resourceType in the session
+  //   - on mount, prefill {ID} in path from session's last id of this type (if any)
+  linkedType?: string;
 };
+
+function isAbsolute(p: string) {
+  return /^https?:\/\//.test(p);
+}
 
 export default function HttpRunner({
   title,
@@ -29,33 +38,48 @@ export default function HttpRunner({
   initialBody,
   autoStampUser = true,
   pathUsesUid = false,
+  linkedType,
 }: HttpRunnerProps) {
   const [uid, setUid] = useState<string | null>(null);
+  const sessionId = useSessionResources((s) =>
+    linkedType ? s.lastIdByType[linkedType] : undefined,
+  );
+  const setLast = useSessionResources((s) => s.setLast);
+
+  const buildPath = (rawPath: string, uidValue: string | null, idValue?: string) => {
+    let p = rawPath;
+    if (pathUsesUid && uidValue) p = p.replaceAll("{UID}", uidValue);
+    if (linkedType && idValue) p = p.replaceAll("{ID}", idValue);
+    return p;
+  };
+
+  const [editablePath, setEditablePath] = useState<string>(() =>
+    buildPath(path, null, sessionId),
+  );
+  const [touched, setTouched] = useState(false);
+
+  // Re-sync editablePath when uid or sessionId resolves, unless the user has edited.
+  useEffect(() => {
+    if (touched) return;
+    setEditablePath(buildPath(path, uid, sessionId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, sessionId, path]);
+
   const [body, setBody] = useState<string>(
     initialBody ? JSON.stringify(initialBody, null, 2) : "",
   );
   const [running, setRunning] = useState(false);
-  const [response, setResponse] = useState<{
-    status: number;
-    ok: boolean;
-    durationMs: number;
-    headers: Record<string, string>;
-    data: unknown;
-    url: string;
-  } | null>(null);
+  const [response, setResponse] = useState<HttpResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"pretty" | "tree" | "jsonpath" | "headers">(
-    "tree",
-  );
 
   useEffect(() => {
     ensureUserId().then(setUid);
   }, []);
 
-  const resolvedPath = pathUsesUid && uid ? path.replaceAll("{UID}", uid) : path;
-  const fullUrl = resolvedPath.startsWith("http")
-    ? resolvedPath
-    : `${FHIR_BASE}${resolvedPath.startsWith("/") ? "" : "/"}${resolvedPath}`;
+  const hasUnresolvedTokens = /\{UID\}|\{ID\}/.test(editablePath);
+  const fullUrl = isAbsolute(editablePath)
+    ? editablePath
+    : `${FHIR_BASE}${editablePath.startsWith("/") ? "" : "/"}${editablePath}`;
 
   async function run() {
     if (!uid && autoStampUser) return;
@@ -66,7 +90,11 @@ export default function HttpRunner({
       let payload: string | undefined;
       if (method === "POST" || method === "PUT") {
         try {
-          const parsed = body.trim() ? JSON.parse(body) : {};
+          // Substitute {UID} tokens inside the body before parsing so templates
+          // can inject per-learner uniqueness into business fields (name,
+          // email, identifier) and avoid HAPI dedup collisions.
+          const bodyText = uid ? body.replaceAll("{UID}", uid) : body;
+          const parsed = bodyText.trim() ? JSON.parse(bodyText) : {};
           const stamped =
             autoStampUser && uid ? stampUser(parsed, uid) : parsed;
           payload = JSON.stringify(stamped);
@@ -101,8 +129,14 @@ export default function HttpRunner({
         headers,
         data,
         url: fullUrl,
+        method,
       });
-      setTab("tree");
+      // After a successful POST, remember the created resource id so a later
+      // GET runner in the same session can auto-fill it.
+      if (res.ok && method === "POST" && data && typeof data === "object") {
+        const d = data as { resourceType?: string; id?: string };
+        if (d.resourceType && d.id) setLast(d.resourceType, d.id);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -156,13 +190,41 @@ export default function HttpRunner({
         >
           {method}
         </span>
-        <code className="flex-1 min-w-0 truncate font-mono text-[12.5px] text-[var(--foreground)]">
-          {fullUrl}
-        </code>
+        <div className="flex-1 min-w-0 flex items-center gap-0 font-mono text-[12.5px] bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 focus-within:border-[var(--accent)]/60 transition">
+          {!isAbsolute(editablePath) && (
+            <span className="text-[var(--muted)] whitespace-nowrap select-all">
+              {FHIR_BASE}
+              {editablePath.startsWith("/") ? "" : "/"}
+            </span>
+          )}
+          <input
+            value={editablePath}
+            onChange={(e) => {
+              setTouched(true);
+              setEditablePath(e.target.value);
+            }}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            className="flex-1 min-w-0 bg-transparent outline-none text-[var(--foreground)]"
+          />
+          {touched && (
+            <button
+              onClick={() => {
+                setTouched(false);
+                setEditablePath(buildPath(path, uid, sessionId));
+              }}
+              title="Reset to default"
+              className="text-[10px] text-[var(--muted)] hover:text-[var(--foreground)] px-1.5"
+            >
+              reset
+            </button>
+          )}
+        </div>
         <CopyBtn text={fullUrl} label="Copy URL" />
         <button
           onClick={run}
-          disabled={running || (autoStampUser && !uid)}
+          disabled={running || hasUnresolvedTokens || ((autoStampUser || pathUsesUid) && !uid)}
           className="shrink-0 inline-flex items-center gap-1.5 bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-medium px-3 py-1.5 rounded-md hover:opacity-90 disabled:opacity-50 transition"
         >
           {running ? (
@@ -173,6 +235,22 @@ export default function HttpRunner({
           Run
         </button>
       </div>
+
+      {hasUnresolvedTokens && (
+        <div className="px-3 py-2 text-[12px] text-amber-600 dark:text-amber-400 border-b border-[var(--border)] bg-amber-500/[0.06] flex items-start gap-2">
+          <AlertCircle size={13} className="mt-0.5 shrink-0" />
+          <span>
+            URL still contains a placeholder (
+            <code className="font-mono bg-[var(--card)] px-1 py-0.5 rounded border border-[var(--border)]">
+              {editablePath.match(/\{UID\}|\{ID\}/)?.[0]}
+            </code>
+            ).{" "}
+            {editablePath.includes("{ID}")
+              ? `Create a ${linkedType ?? "resource"} first above, or paste an id here.`
+              : "Waiting for your anonymous ID…"}
+          </span>
+        </div>
+      )}
 
       {(method === "POST" || method === "PUT") && (
         <div>
@@ -189,87 +267,28 @@ export default function HttpRunner({
             maxHeight="260px"
           />
           {autoStampUser && (
-            <div className="px-3 py-1.5 text-[11px] text-[var(--muted)] border-t border-[var(--border)] bg-[var(--muted-bg)]">
-              Your learner tag{" "}
-              <code className="font-mono bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)]">
-                meta.tag: {uid ? uid.slice(0, 8) + "…" : "loading"}
-              </code>{" "}
-              is added automatically so you can find this resource later.
+            <div className="px-3 py-1.5 text-[11px] text-[var(--muted)] border-t border-[var(--border)] bg-[var(--muted-bg)] flex items-center gap-2 flex-wrap">
+              <span>
+                Your learner tag{" "}
+                <code className="font-mono bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)]">
+                  meta.tag: {uid ? uid.slice(0, 8) + "…" : "loading"}
+                </code>{" "}
+                is added automatically so you can find this resource later.
+              </span>
+              <InfoHint title="Why this matters">
+                The HAPI sandbox is{" "}
+                <strong>shared with everyone on the internet</strong>. With a
+                learner tag on every resource you create, you can later query
+                just <em>your</em> resources via{" "}
+                <code>?_tag=…|YOUR_UID</code> — no one else&apos;s Patients
+                mixed in.
+              </InfoHint>
             </div>
           )}
         </div>
       )}
 
-      {/* Response panel */}
-      {(response || error || running) && (
-        <div className="border-t border-[var(--border)]">
-          <div className="px-3 py-2 flex items-center gap-3 bg-[var(--card)] border-b border-[var(--border)]">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--muted)]">
-              Response
-            </span>
-            {response && (
-              <>
-                <StatusChip ok={response.ok} status={response.status} />
-                <span className="font-mono text-[11px] text-[var(--muted)]">
-                  {response.durationMs} ms
-                </span>
-              </>
-            )}
-            {running && (
-              <span className="font-mono text-[11px] text-[var(--muted)] inline-flex items-center gap-1">
-                <Loader2 size={11} className="animate-spin" /> sending…
-              </span>
-            )}
-            {response && (
-              <div className="ml-auto flex items-center gap-1">
-                {(["tree", "jsonpath", "pretty", "headers"] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setTab(t)}
-                    className={`text-[11px] font-mono uppercase px-2 py-1 rounded transition ${
-                      tab === t
-                        ? "bg-[var(--muted-bg)] text-[var(--foreground)]"
-                        : "text-[var(--muted)] hover:text-[var(--foreground)]"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          {error && (
-            <div className="p-4 text-sm text-rose-500 flex items-start gap-2">
-              <AlertCircle size={14} className="mt-0.5" /> {error}
-            </div>
-          )}
-          {response && tab === "tree" && (
-            <div className="bg-[var(--code-bg)] text-[var(--code-fg)]">
-              <JsonTree data={response.data} initialDepth={3} />
-            </div>
-          )}
-          {response && tab === "pretty" && (
-            <pre className="bg-[var(--code-bg)] text-[var(--code-fg)] text-[12.5px] p-4 overflow-auto max-h-[460px] font-mono leading-6">
-              {JSON.stringify(response.data, null, 2)}
-            </pre>
-          )}
-          {response && tab === "jsonpath" && (
-            <div className="p-3">
-              <JsonPathBar data={response.data} />
-            </div>
-          )}
-          {response && tab === "headers" && (
-            <div className="p-4 font-mono text-[12.5px] space-y-1 max-h-[300px] overflow-auto">
-              {Object.entries(response.headers).map(([k, v]) => (
-                <div key={k} className="flex gap-2">
-                  <span className="text-[var(--muted)]">{k}:</span>
-                  <span>{v}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <ResponsePanel response={response} error={error} running={running} />
 
       {/* Footer: copy curl */}
       <div className="px-3 py-2 border-t border-[var(--border)] bg-[var(--muted-bg)] flex items-center justify-end">
@@ -279,19 +298,6 @@ export default function HttpRunner({
   );
 }
 
-function StatusChip({ ok, status }: { ok: boolean; status: number }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded ${
-        ok
-          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-          : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-      }`}
-    >
-      {ok ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />} {status}
-    </span>
-  );
-}
 
 function CopyBtn({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);

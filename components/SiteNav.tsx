@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ensureUserId } from "@/lib/identity";
 import { Activity } from "lucide-react";
+import ProgressChip from "./ProgressChip";
 
 export default function SiteNav() {
   const [uid, setUid] = useState<string | null>(null);
@@ -27,14 +28,18 @@ export default function SiteNav() {
           <Link href="/learn/why-fhir/" className="text-[var(--muted)] hover:text-[var(--foreground)]">
             Start
           </Link>
+          <Link href="/console/" className="text-[var(--muted)] hover:text-[var(--foreground)]">
+            Console
+          </Link>
           <a
-            href="https://github.com/"
+            href="https://github.com/ashutoshsinghai/fhirlab"
             target="_blank"
             rel="noreferrer"
             className="text-[var(--muted)] hover:text-[var(--foreground)] text-xs font-mono"
           >
             GitHub
           </a>
+          <ProgressChip />
           {uid && (
             <span
               title={`Your anonymous ID: ${uid}\nStored in localStorage, IndexedDB, and cookie.\nEvery resource you create is tagged with this ID so you can find them again.`}

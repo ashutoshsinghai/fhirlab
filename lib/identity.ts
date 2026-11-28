@@ -1,9 +1,10 @@
 // Anonymous user ID stored in 3 places for durability.
 // If any one store still has it, we recover and re-mirror to the others.
 
+import { openIdb } from "./idb";
+
 const KEY = "fhir-tutor:uid";
 const COOKIE = "ft_uid";
-const DB = "fhir-tutor";
 const STORE = "meta";
 
 function readCookie(): string | null {
@@ -19,20 +20,8 @@ function writeCookie(uid: string) {
   document.cookie = `${COOKIE}=${encodeURIComponent(uid)}; Max-Age=${maxAge}; Path=/; SameSite=Lax`;
 }
 
-function openDb(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    if (typeof indexedDB === "undefined") return resolve(null);
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  });
-}
-
 async function readIdb(): Promise<string | null> {
-  const db = await openDb();
+  const db = await openIdb();
   if (!db) return null;
   return new Promise((resolve) => {
     try {
@@ -47,7 +36,7 @@ async function readIdb(): Promise<string | null> {
 }
 
 async function writeIdb(uid: string) {
-  const db = await openDb();
+  const db = await openIdb();
   if (!db) return;
   try {
     const tx = db.transaction(STORE, "readwrite");

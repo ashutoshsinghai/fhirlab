@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { COURSE } from "@/lib/course";
-import { ChevronRight, Lock } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 export default function SidebarNav() {
   const pathname = usePathname();
@@ -67,9 +67,11 @@ export default function SidebarNav() {
                             {l.title}
                           </Link>
                         ) : (
-                          <div className="px-2.5 py-1.5 text-[13px] leading-snug text-[var(--muted)] opacity-50 flex items-center gap-1.5">
-                            <Lock size={10} />
+                          <div className="px-2.5 py-1.5 text-[13px] leading-snug text-[var(--muted)]/70 flex items-center justify-between gap-2">
                             <span className="truncate">{l.title}</span>
+                            <span className="text-[9.5px] font-mono uppercase tracking-wider text-[var(--muted)]/80 shrink-0">
+                              soon
+                            </span>
                           </div>
                         )}
                       </li>

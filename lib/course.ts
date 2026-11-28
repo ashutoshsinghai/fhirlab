@@ -44,10 +44,10 @@ export const COURSE: Chapter[] = [
     title: "Clinical Core",
     tagline: "The handful of resources that cover 80% of real workflows.",
     lessons: [
-      { slug: "observation", title: "Observation — the vital sign", minutes: 12, summary: "Body temperature, blood pressure, labs. All one resource.", interactive: true, status: "soon" },
-      { slug: "encounter", title: "Encounter — the visit", minutes: 10, summary: "Tie observations, conditions, and procedures together under a single care episode.", interactive: true, status: "soon" },
-      { slug: "condition", title: "Condition — the diagnosis", minutes: 8, summary: "Problems, diagnoses, and health concerns. Resolved vs active.", status: "soon" },
-      { slug: "practitioner", title: "Practitioner — the clinician", minutes: 7, summary: "Who did what, and who is legally responsible.", status: "soon" },
+      { slug: "observation", title: "Observation — the vital sign", minutes: 12, summary: "Body temperature, blood pressure, labs. All one resource.", interactive: true, status: "ready" },
+      { slug: "encounter", title: "Encounter — the visit", minutes: 10, summary: "Tie observations, conditions, and procedures together under a single care episode.", interactive: true, status: "ready" },
+      { slug: "condition", title: "Condition — the diagnosis", minutes: 8, summary: "Problems, diagnoses, and health concerns. Resolved vs active.", interactive: true, status: "ready" },
+      { slug: "practitioner", title: "Practitioner — the clinician", minutes: 7, summary: "Who did what, and who is legally responsible.", interactive: true, status: "ready" },
     ],
   },
   {
@@ -55,9 +55,9 @@ export const COURSE: Chapter[] = [
     title: "The glue that holds FHIR together",
     tagline: "References, Bundles, Search, and Terminologies.",
     lessons: [
-      { slug: "references", title: "References — the hyperlinks of healthcare", minutes: 9, summary: "Why `Patient/893082` matters more than you think.", status: "soon" },
+      { slug: "references", title: "References — the hyperlinks of healthcare", minutes: 9, summary: "Why `Patient/893082` matters more than you think.", status: "ready" },
       { slug: "bundles", title: "Bundles & Transactions", minutes: 11, summary: "Send twelve resources atomically. One transaction, one response.", interactive: true, status: "soon" },
-      { slug: "search", title: "Search — the REST you already know", minutes: 12, summary: "`?subject=Patient/123&date=gt2024-01-01` and the whole language behind it.", interactive: true, status: "soon" },
+      { slug: "search", title: "Search — the REST you already know", minutes: 12, summary: "`?subject=Patient/123&date=gt2024-01-01` and the whole language behind it.", interactive: true, status: "ready" },
       { slug: "terminologies", title: "LOINC, SNOMED, ICD-10 — the vocabulary problem", minutes: 10, summary: "Why FHIR refuses to invent its own codes.", status: "soon" },
     ],
   },

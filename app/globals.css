@@ -117,6 +117,9 @@ code, pre {
   font-style: italic;
 }
 
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
 .cm-editor {
   background: var(--code-bg) !important;
   font-size: 13px !important;

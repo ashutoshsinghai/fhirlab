@@ -9,10 +9,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Circle } from "lucide-react";
 export default function LessonFooter({ slug }: { slug: string }) {
   const { prev, next } = adjacentLessons(slug);
   const markComplete = useProgress((s) => s.markComplete);
-  const isComplete = useProgress((s) => s.isComplete);
+  const isDone = useProgress((s) => Boolean(s.completed[slug]));
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
-  const done = hydrated && isComplete(slug);
+  const done = hydrated && isDone;
 
   return (
     <div className="mt-16 pt-8 border-t border-[var(--border)]">

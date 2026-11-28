@@ -45,13 +45,16 @@ export default function Page() {
           initialBody={{
             resourceType: "Patient",
             active: true,
+            identifier: [
+              { system: "https://fhirlab.netlify.app/learner", value: "{UID}" },
+            ],
             name: [
               { use: "official", family: "Curie", given: ["Marie"] },
             ],
             gender: "female",
             birthDate: "1867-11-07",
             telecom: [
-              { system: "email", value: "marie@example.com" },
+              { system: "email", value: "marie+{UID}@example.com" },
             ],
             address: [
               {
@@ -81,10 +84,11 @@ export default function Page() {
 
         <HttpRunner
           title="GET /Patient/{id}"
-          description="Read a specific Patient back by id. No body needed. Try changing the id to the one you just created."
+          description="Read a specific Patient back by id. The id auto-fills from the Patient you just created above — or paste any Patient id to read it."
           method="GET"
-          path="/Patient/893082"
+          path="/Patient/{ID}"
           autoStampUser={false}
+          linkedType="Patient"
         />
 
         <h2>3 · Find all the patients YOU created</h2>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COURSE } from "@/lib/course";
-import { Clock, Zap, Lock } from "lucide-react";
+import { Clock, Zap } from "lucide-react";
 
 export default function CourseOutline() {
   return (
@@ -38,7 +38,7 @@ export default function CourseOutline() {
                       )}
                       {l.status === "soon" && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--muted)] border border-[var(--border)] px-1.5 py-0.5 rounded">
-                          <Lock size={10} /> coming soon
+                          coming soon
                         </span>
                       )}
                     </div>

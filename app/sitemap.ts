@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
   return [
     { url: `${SITE}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE}/console/`, changeFrequency: "monthly", priority: 0.9 },
     ...lessons,
   ];
 }

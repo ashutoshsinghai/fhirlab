@@ -1,6 +1,6 @@
 import Link from "next/link";
 import CourseOutline from "@/components/CourseOutline";
-import { ArrowRight, Zap, Server, Code2, Sparkles } from "lucide-react";
+import { ArrowRight, Zap, Server, Terminal, Sparkles } from "lucide-react";
 
 export default function HomePage() {
   return (
@@ -49,11 +49,14 @@ export default function HomePage() {
             title="Real sandbox, every page"
             body="Send POSTs, read Bundles, run JSONPath over live responses. The public HAPI server is your playground."
           />
-          <Pillar
-            icon={<Code2 size={18} />}
-            title="Yours, tagged, persisted"
-            body="An anonymous ID (stored redundantly) tags every resource you create — find them again anytime, on any page."
-          />
+          <Link href="/console/" className="group block">
+            <Pillar
+              icon={<Terminal size={18} />}
+              title="Console beyond the course"
+              body="A full in-browser FHIR REST client — pick any resource, try any search param, save requests. For when the course got you curious."
+              arrow
+            />
+          </Link>
         </div>
       </section>
 
@@ -100,17 +103,24 @@ function Pillar({
   icon,
   title,
   body,
+  arrow,
 }: {
   icon: React.ReactNode;
   title: string;
   body: string;
+  arrow?: boolean;
 }) {
   return (
-    <div className="border border-[var(--border)] rounded-xl p-5 bg-[var(--card)]">
+    <div className="border border-[var(--border)] rounded-xl p-5 bg-[var(--card)] h-full transition group-hover:border-[var(--accent)]/40 group-hover:bg-[var(--card)]">
       <div className="w-9 h-9 rounded-lg bg-[var(--accent)]/10 text-[var(--accent)] grid place-items-center mb-3">
         {icon}
       </div>
-      <div className="font-semibold tracking-tight">{title}</div>
+      <div className="font-semibold tracking-tight flex items-center gap-1.5">
+        {title}
+        {arrow && (
+          <ArrowRight size={14} className="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition text-[var(--accent)]" />
+        )}
+      </div>
       <p className="text-sm text-[var(--muted)] mt-1.5 leading-relaxed">{body}</p>
     </div>
   );
