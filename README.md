@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# fhirlab
 
-## Getting Started
+> The intuitive, hands-on FHIR R4 course — free, no signup, runs in your browser against the public HAPI sandbox.
 
-First, run the development server:
+🔗 **Live site:** https://fhirlab.netlify.app
+
+HL7 FHIR is the modern standard for healthcare interoperability, but most learning resources are written as a *reference*, not a *teacher*. This project walks learners chapter-by-chapter through FHIR with:
+
+- **Intuition first** — every resource begins with a clinical story.
+- **A real sandbox on every page** — wired to [hapi.fhir.org](https://hapi.fhir.org/).
+- **Inline live HTTP** — `POST`, `GET`, and search right inside the lesson, with a JSON tree viewer and a live JSONPath evaluator over every response.
+- **Your own tagged corner** of the shared sandbox — an anonymous ID (stored redundantly across localStorage + IndexedDB + cookie) stamps every resource you create so you can always find your way back.
+
+## Curriculum
+
+1. **Foundations** — Why FHIR exists · Your first Patient
+2. **Clinical Core** — Observation · Encounter · Condition · Practitioner
+3. **The glue** — References · Bundles · Search · Terminologies (LOINC / SNOMED / UCUM)
+4. **Where FHIR goes next** — Profiles · SMART on FHIR · Subscriptions · Bulk Data
+
+## Stack
+
+- Next.js 16 (static export)
+- Tailwind CSS 4
+- CodeMirror 6 (JSON editor)
+- jsonpath-plus (live JSONPath evaluation)
+- Zustand (progress tracking)
+- Deployed on Netlify
+
+## Local development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## License
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
